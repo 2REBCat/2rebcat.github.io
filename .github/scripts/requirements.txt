@@ -1,2 +1,2 @@
 # announce_post.py가 쓰는 패키지입니다. Dependabot이 버전을 올려 줍니다.
-pyyaml==6.0.3
+pyyaml==6.0.4
