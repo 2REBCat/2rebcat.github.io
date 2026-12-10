@@ -350,9 +350,10 @@ def main() -> int:
         return 0
 
     client = None
-    if mode == "linkedin" and not DRY_RUN:
+    if mode == "linkedin":
+        # dry run이어도 토큰은 확인합니다(회원 정보 조회만 하고 게시하지 않음).
         client = LinkedIn(token, os.environ.get("LINKEDIN_PERSON_URN"))
-        log(f"작성자: {client.author}")
+        log(f"LinkedIn 토큰 확인됨 · 작성자 urn:li:person:…{client.author[-4:]}")
 
     failures = 0
     for path in targets:
