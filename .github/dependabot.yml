@@ -1,0 +1,22 @@
+# 고정해 둔 GitHub Actions(커밋 SHA)와 Python 패키지 버전을 매달 확인해 PR을 엽니다.
+# PR이 열리면 Check 워크플로가 빌드와 스크립트 테스트를 돌리니, 초록색이면 병합하면 됩니다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: pip
+    directory: "/.github/scripts"
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"

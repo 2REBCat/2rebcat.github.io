@@ -9,8 +9,11 @@
 | `content/` | 글과 페이지. 홈(`_index.md`), 소개(`about/_index.md`), 글(`blog/<주제>/<글>.md`) |
 | `themes/2rebcat-academic/` | 직접 만든 테마 (레이아웃, CSS, 검색·번역·공유 스크립트, OG 이미지 생성) |
 | `.github/workflows/publish.yml` | 날짜 기록 → 빌드 → 배포 → LinkedIn 게시 |
+| `.github/workflows/check.yml` | 스크립트 테스트·글 front matter 점검, PR이면 사이트 빌드까지 |
 | `.github/workflows/linkedin-token-reminder.yml` | LinkedIn 토큰 만료 전 안내 이슈 생성 (매주) |
-| `.github/scripts/` | 날짜 기록(`stamp_dates.py`), LinkedIn 게시(`announce_post.py`) |
+| `.github/actions/setup-hugo/` | Hugo 설치(체크섬 검증). **Hugo 버전은 여기서만 바꿉니다** |
+| `.github/scripts/` | 날짜 기록(`stamp_dates.py`), LinkedIn 게시(`announce_post.py`), 테스트(`test_scripts.py`), Python 버전(`.python-version`)과 패키지(`requirements.txt`) |
+| `.github/dependabot.yml` | 액션·패키지 버전 업데이트 PR (매달) |
 
 ## 글 쓰기
 
@@ -37,7 +40,7 @@ hashtags: ["AI", "LLM"]   # LinkedIn 본문 아래 붙는 해시태그(최대 5�
 3. **deploy**: GitHub Pages에 배포합니다.
 4. **announce**: 배포가 끝나고 페이지가 실제로 열리는지 확인한 뒤, 새 글을 LinkedIn에 링크 카드로 올립니다. 썸네일은 빌드 때 만든 글별 미리보기 이미지를 씁니다.
 
-Actions 탭에서 **Publish → Run workflow**로 특정 글을 다시 올리거나(`announce`에 글 경로 입력), `dry_run`으로 보낼 내용만 확인할 수 있습니다.
+Actions 탭에서 **Publish → Run workflow**로 특정 글을 다시 올리거나(`announce`에 글 경로 입력), `dry_run`으로 토큰이 유효한지와 보낼 내용만 확인할 수 있습니다. 새로 *추가된* 글만 자동 게시되고, 수정한 글은 다시 올라가지 않습니다.
 
 ## LinkedIn 게시 설정
 
@@ -56,7 +59,7 @@ LinkedIn 공식 API의 **Share on LinkedIn**(무료, 개인 프로필 게시)을
 
 토큰은 **60일** 뒤 만료됩니다. 개인용 앱은 자동 갱신 토큰을 받을 수 없어서, 50일이 지나면 `linkedin-token-reminder` 워크플로가 이슈로 알려 줍니다. 2번 절차로 다시 발급해 시크릿과 `LINKEDIN_TOKEN_CREATED`를 바꾸면 됩니다.
 
-`LINKEDIN_ACCESS_TOKEN`이 없으면 예비 경로로 upload-post(`UPLOAD_POST_API_KEY`, `UPLOAD_POST_USER` 시크릿)를 써서 LinkedIn에만 올립니다. 둘 다 없으면 배포만 하고 게시는 건너뜁니다.
+`LINKEDIN_ACCESS_TOKEN`이 없으면 배포만 하고 게시는 경고를 남기고 건너뜁니다. 게시가 실패하면 Publish 실행이 빨간색으로 표시되고, 토큰 문제(401/403)면 로그에 갱신 안내가 나옵니다.
 
 ## 번역
 
@@ -66,4 +69,12 @@ LinkedIn 공식 API의 **Share on LinkedIn**(무료, 개인 프로필 게시)을
 
 ```bash
 hugo server   # Hugo extended 0.145.0 이상
+python -m unittest discover -s .github/scripts   # 스크립트·글 점검 (pyyaml 필요)
 ```
+
+## 유지보수
+
+- **Dependabot PR**이 매달 열립니다. Check 워크플로가 초록색이면 병합하면 됩니다.
+- **Hugo 버전**을 올릴 때는 `.github/actions/setup-hugo/action.yml`의 `default`만 바꾸고, 로컬에서 같은 버전으로 `hugo server`를 먼저 띄워 확인합니다.
+- **LinkedIn 토큰**은 60일마다 갱신합니다. 안내 이슈가 열리면 위 'LinkedIn 게시 설정' 2~3번을 다시 합니다.
+- **LinkedIn API 버전**(`LINKEDIN_VERSION`)은 약 1년 지원됩니다. 게시가 버전 오류(HTTP 426)로 실패하면 변수에 최근 `YYYYMM`을 넣습니다.

@@ -2,13 +2,8 @@
 
 GitHub Actions의 Publish 워크플로가 배포를 마친 뒤 실행합니다.
 
-게시 경로(먼저 가능한 것을 씁니다)
-1. LinkedIn 공식 API (Share on LinkedIn, w_member_social 권한, 무료)
-   - LINKEDIN_ACCESS_TOKEN, LINKEDIN_PERSON_URN(선택) 필요
-   - 글의 링크 미리보기 이미지(og:image)를 썸네일로 올린 링크 카드 게시물을 만듭니다.
-2. upload-post (예비 경로, LinkedIn에만 게시)
-   - UPLOAD_POST_API_KEY, UPLOAD_POST_USER 필요
-
+LinkedIn 공식 API(Share on LinkedIn, w_member_social 권한, 무료)로 게시합니다.
+글의 링크 미리보기 이미지(og:image)를 썸네일로 올린 링크 카드 게시물을 만듭니다.
 X(트위터)는 URL이 들어간 게시물이 유료라 게시하지 않습니다.
 
 front matter 옵션
@@ -18,12 +13,13 @@ front matter 옵션
 
 환경 변수
 - ANNOUNCE_FILES: 게시할 markdown 경로 목록(줄바꿈 구분)
-- DRY_RUN=1: 실제 요청 없이 보낼 내용만 출력
+- SITE_BASE: 사이트 주소 (예: https://2rebcat.github.io)
+- LINKEDIN_ACCESS_TOKEN: 필수. LINKEDIN_PERSON_URN, LINKEDIN_VERSION: 선택
+- DRY_RUN=1: 토큰만 확인하고, 게시하지 않고 보낼 내용만 출력
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -259,35 +255,12 @@ def announce_linkedin(client: LinkedIn, post: dict) -> None:
             if e.status in (401, 403):
                 raise RuntimeError(
                     "LinkedIn 토큰이 만료됐거나 권한(w_member_social)이 없습니다. "
-                    "README의 'LinkedIn 토큰 갱신' 절차로 새 토큰을 발급해 LINKEDIN_ACCESS_TOKEN을 바꿔 주세요. "
+                    "README의 'LinkedIn 게시 설정' 절차로 새 토큰을 발급해 LINKEDIN_ACCESS_TOKEN을 바꿔 주세요. "
                     + str(e)
                 ) from None
             log(f"  게시 실패({e.status}), 다시 시도합니다 ({i + 1}/{len(attempts)}): {e.body[:200]}")
             time.sleep(10)
     raise last_error  # type: ignore[misc]
-
-
-# ---------- 예비 경로: upload-post ----------
-
-def announce_upload_post(post: dict) -> None:
-    from upload_post import UploadPostClient  # 필요할 때만 설치·로드
-
-    platforms = [
-        p.strip().lower()
-        for p in (os.environ.get("UPLOAD_POST_PLATFORMS") or "linkedin").split(",")
-        if p.strip() and p.strip().lower() not in ("x", "twitter")
-    ] or ["linkedin"]
-    message = f"{post['title']}\n\n{plain_commentary(post['commentary'], post['hashtags'])}\n\n{post['url']}"
-    client = UploadPostClient(os.environ["UPLOAD_POST_API_KEY"].strip())
-    response = client.upload_text(
-        title=message,
-        user=os.environ["UPLOAD_POST_USER"].strip(),
-        platforms=platforms,
-        link_url=post["url"],
-        # 같은 글을 24시간 안에 두 번 올리지 않도록 막습니다.
-        idempotency_key=hashlib.sha256(post["url"].encode()).hexdigest()[:32],
-    )
-    log(f"  upload-post 응답: {response}")
 
 
 # ---------- 실행 ----------
@@ -342,18 +315,15 @@ def main() -> int:
         return 0
 
     token = (os.environ.get("LINKEDIN_ACCESS_TOKEN") or "").strip()
-    has_upload_post = bool((os.environ.get("UPLOAD_POST_API_KEY") or "").strip())
-    mode = "linkedin" if token else ("upload-post" if has_upload_post else None)
-    log(f"게시 경로: {mode or '없음'} · 대상 {len(targets)}편 · dry_run={DRY_RUN}")
-    if mode is None and not DRY_RUN:
-        log("LINKEDIN_ACCESS_TOKEN(또는 예비용 UPLOAD_POST_API_KEY) 시크릿이 없어 게시하지 않습니다.")
-        return 0
-
+    log(f"대상 {len(targets)}편 · dry_run={DRY_RUN}")
     client = None
-    if mode == "linkedin":
+    if token:
         # dry run이어도 토큰은 확인합니다(회원 정보 조회만 하고 게시하지 않음).
         client = LinkedIn(token, os.environ.get("LINKEDIN_PERSON_URN"))
         log(f"LinkedIn 토큰 확인됨 · 작성자 urn:li:person:…{client.author[-4:]}")
+    elif not DRY_RUN:
+        log("::warning::LINKEDIN_ACCESS_TOKEN 시크릿이 없어 LinkedIn에 게시하지 않았습니다.")
+        return 0
 
     failures = 0
     for path in targets:
@@ -367,13 +337,10 @@ def main() -> int:
             if DRY_RUN:
                 log("  (dry run) 실제로 게시하지 않았습니다.")
                 continue
-            if mode == "linkedin":
-                announce_linkedin(client, post)
-            else:
-                announce_upload_post(post)
+            announce_linkedin(client, post)
         except Exception as e:
             failures += 1
-            log(f"  오류: {e}")
+            log(f"::error::{path}: {e}")
 
     return 1 if failures else 0
 

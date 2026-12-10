@@ -1,0 +1,47 @@
+# 배포와 별개로 도는 점검입니다. 실패해도 배포를 막지 않고, 빨간 X로 알려 줍니다.
+#   - 스크립트 테스트와 글 front matter 점검(title·summary·hashtags): push와 PR 모두
+#   - 사이트 빌드: PR에서만 (main push는 Publish가 빌드합니다). Dependabot PR 확인용
+# 로컬에서 같은 점검: python -m unittest discover -s .github/scripts
+name: Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/**"
+      - "content/blog/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Scripts and posts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .github/scripts/.python-version
+          cache: pip
+          cache-dependency-path: .github/scripts/requirements.txt
+
+      - run: pip install -r .github/scripts/requirements.txt
+
+      - run: python -m unittest discover -s .github/scripts -v
+
+  build:
+    name: Build site
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-hugo
+
+      - run: hugo --gc --minify --panicOnWarning
