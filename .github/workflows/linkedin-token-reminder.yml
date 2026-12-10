@@ -1,0 +1,56 @@
+# LinkedIn 공식 API 토큰은 60일 뒤 만료되고, 개인용(Share on LinkedIn) 앱은 자동 갱신 토큰을 받을 수 없습니다.
+# 토큰을 발급한 날짜를 저장소 변수 LINKEDIN_TOKEN_CREATED(YYYY-MM-DD)에 적어 두면,
+# 50일이 지났을 때 갱신 안내 이슈를 만들어 알려 줍니다.
+name: LinkedIn token reminder
+
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 매주 월요일 09:00 KST
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check token age
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CREATED: ${{ vars.LINKEDIN_TOKEN_CREATED }}
+          HAS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "LINKEDIN_ACCESS_TOKEN 시크릿이 없어 점검을 건너뜁니다."
+            exit 0
+          fi
+          if [ -z "$CREATED" ]; then
+            echo "::warning::LINKEDIN_TOKEN_CREATED 변수(토큰 발급일, YYYY-MM-DD)를 설정하면 만료 전에 알려 드립니다."
+            exit 0
+          fi
+          age=$(( ( $(date -u +%s) - $(date -u -d "$CREATED" +%s) ) / 86400 ))
+          left=$(( 60 - age ))
+          echo "토큰 발급 후 ${age}일 경과 (남은 기간 약 ${left}일)"
+          if [ "$age" -lt 50 ]; then
+            exit 0
+          fi
+          title="LinkedIn 토큰 갱신 필요"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "이미 열린 안내 이슈가 있습니다."
+            exit 0
+          fi
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "LinkedIn 액세스 토큰을 발급한 지 ${age}일이 지났습니다(만료까지 약 ${left}일)."
+            echo ""
+            echo "1. https://www.linkedin.com/developers/tools/oauth/token-generator 에서 앱을 고르고 \`w_member_social\`, \`openid\`, \`profile\` 권한으로 새 토큰을 발급합니다."
+            echo "2. 저장소 Settings → Secrets and variables → Actions 에서 \`LINKEDIN_ACCESS_TOKEN\` 시크릿을 새 값으로 바꿉니다."
+            echo "3. 같은 화면의 Variables 탭에서 \`LINKEDIN_TOKEN_CREATED\` 를 오늘 날짜(YYYY-MM-DD)로 바꾸고 이 이슈를 닫습니다."
+            echo ""
+            echo "자세한 절차는 README의 'LinkedIn 게시 설정'을 참고하세요."
+          } > "$body"
+          gh issue create --title "$title" --body-file "$body"

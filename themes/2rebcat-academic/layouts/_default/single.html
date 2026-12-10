@@ -1,17 +1,67 @@
 {{ define "main" }}
-<main class="post-shell reveal">
-  <header class="post-header">
-    <p class="section-kicker">Post</p>
+{{- $topic := .CurrentSection -}}
+{{- $pages := $topic.RegularPagesRecursive.ByDate -}}
+{{- $older := false -}}{{- $newer := false -}}
+{{- range $i, $p := $pages -}}
+  {{- if eq $p.RelPermalink $.RelPermalink -}}
+    {{- if gt $i 0 }}{{ $older = index $pages (sub $i 1) }}{{ end -}}
+    {{- if lt (add $i 1) (len $pages) }}{{ $newer = index $pages (add $i 1) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $published := .Date.Format "2006.01.02" -}}
+{{- $modified := .Lastmod.Format "2006.01.02" -}}
+<article class="page post">
+  <nav class="breadcrumb" aria-label="현재 위치">
+    <a href="{{ "/blog/" | relURL }}">글</a>
+    {{ with $topic }}{{ if ne .RelPermalink ("/blog/" | relURL) }}<span aria-hidden="true">/</span><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}{{ end }}
+  </nav>
+
+  <header class="post-head">
     <h1>{{ .Title }}</h1>
-    {{ with .Params.summary }}<p class="hero-support">{{ . }}</p>{{ end }}
-    <div class="post-meta">
-      <span class="card-label">{{ .Date.Format "2006.01.02" }}</span>
-      {{ with .CurrentSection }}<span class="card-label">{{ .Title }}</span>{{ end }}
-    </div>
+    {{ with .Params.summary }}<p class="lead">{{ . }}</p>{{ end }}
+    <p class="post-meta">
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ $published }}</time>
+      {{- if ne $published $modified }}<span aria-hidden="true">·</span><span>수정 <time datetime="{{ .Lastmod.Format "2006-01-02" }}">{{ $modified }}</time></span>{{ end }}
+      <span aria-hidden="true">·</span><span>약 {{ .ReadingTime }}분</span>
+    </p>
   </header>
 
-  <article class="post-content">
+  {{ if and (ge (len .TableOfContents) 120) (ge .ReadingTime 3) }}
+  <details class="toc">
+    <summary>목차</summary>
+    {{ .TableOfContents }}
+  </details>
+  {{ end }}
+
+  <div class="prose">
     {{ .Content }}
-  </article>
-</main>
+  </div>
+
+  <footer class="post-foot">
+    <div class="share" data-share data-url="{{ .Permalink }}" data-title="{{ .Title }}">
+      <span class="share-label">이 글 공유</span>
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ .Permalink | urlquery }}" rel="noopener" target="_blank">LinkedIn</a>
+      <button type="button" data-share-native hidden>공유하기</button>
+      <button type="button" data-copy-link>링크 복사</button>
+      <span class="share-status" data-share-status aria-live="polite"></span>
+    </div>
+
+    <aside class="author-card" aria-label="글쓴이">
+      <img src="{{ "logo-96.png" | relURL }}" width="48" height="48" alt="">
+      <div>
+        <p class="author-name">{{ site.Params.author }} <span>{{ site.Params.authorRole }}</span></p>
+        <p>{{ site.Params.authorBio }}</p>
+        <p class="author-links"><a href="{{ "/about/" | relURL }}">소개 보기</a><a href="{{ site.Params.linkedin }}" rel="me noopener">LinkedIn</a><a href="mailto:{{ site.Params.email }}">이메일</a></p>
+      </div>
+    </aside>
+
+    {{ if or $older $newer }}
+    <nav class="post-nav" aria-label="같은 주제의 다른 글">
+      {{ with $older }}<a class="post-nav-link" href="{{ .RelPermalink }}" rel="prev"><span>이전 글</span>{{ .Title }}</a>{{ end }}
+      {{ with $newer }}<a class="post-nav-link post-nav-next" href="{{ .RelPermalink }}" rel="next"><span>다음 글</span>{{ .Title }}</a>{{ end }}
+    </nav>
+    {{ end }}
+    {{ with $topic }}<p class="back-link"><a href="{{ .RelPermalink }}">{{ .Title }} 글 모두 보기</a></p>{{ end }}
+  </footer>
+</article>
 {{ end }}

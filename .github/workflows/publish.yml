@@ -1,0 +1,211 @@
+# 글 발행 파이프라인 (한 워크플로에서 순서를 보장합니다)
+#   1. stamp    : 새로 추가·수정된 글에 date/lastmod 기록 후 커밋
+#   2. build    : 날짜가 기록된 커밋으로 Hugo 빌드
+#   3. deploy   : GitHub Pages 배포
+#   4. announce : 배포가 끝난 뒤 새 글을 LinkedIn에 게시
+#
+# 수동 실행(Actions > Publish > Run workflow)으로 특정 글을 다시 게시하거나
+# dry_run 으로 보낼 내용만 확인할 수 있습니다.
+name: Publish
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      announce:
+        description: "LinkedIn에 게시할 글 경로 (예: content/blog/AI/agentic-ai-like-human.md). 비우면 배포만 합니다."
+        required: false
+        default: ""
+      dry_run:
+        description: "실제로 게시하지 않고 보낼 내용만 로그에 출력"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  HUGO_VERSION: "0.145.0"
+
+jobs:
+  stamp:
+    name: Stamp post dates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
+      announce: ${{ steps.diff.outputs.announce }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Find added and modified posts
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          MANUAL_ANNOUNCE: ${{ inputs.announce }}
+        run: |
+          set -euo pipefail
+          ZERO="0000000000000000000000000000000000000000"
+          ADDED=""
+          MODIFIED=""
+          if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "$ZERO" ]; then
+            ADDED=$(git diff --name-only --diff-filter=A "$BEFORE" "$AFTER" -- 'content/blog/**/*.md' || true)
+            MODIFIED=$(git diff --name-only --diff-filter=M "$BEFORE" "$AFTER" -- 'content/blog/**/*.md' || true)
+          fi
+          ANNOUNCE="$ADDED"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ANNOUNCE="$MANUAL_ANNOUNCE"
+          fi
+          {
+            echo "added<<__EOF__"
+            echo "$ADDED"
+            echo "__EOF__"
+            echo "modified<<__EOF__"
+            echo "$MODIFIED"
+            echo "__EOF__"
+            echo "announce<<__EOF__"
+            echo "$ANNOUNCE"
+            echo "__EOF__"
+          } >> "$GITHUB_OUTPUT"
+          echo "Added:"; echo "$ADDED"
+          echo "Modified:"; echo "$MODIFIED"
+          echo "To announce:"; echo "$ANNOUNCE"
+
+      - name: Set up Python
+        if: steps.diff.outputs.added != '' || steps.diff.outputs.modified != ''
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Stamp dates
+        id: stamp
+        if: steps.diff.outputs.added != '' || steps.diff.outputs.modified != ''
+        env:
+          ADDED_FILES: ${{ steps.diff.outputs.added }}
+          MODIFIED_FILES: ${{ steps.diff.outputs.modified }}
+        run: python .github/scripts/stamp_dates.py
+
+      - name: Commit and push stamped dates
+        if: steps.stamp.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/blog
+          if git diff --cached --quiet; then
+            echo "No staged changes after stamping."
+            exit 0
+          fi
+          git commit -m "chore: stamp post dates [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Record commit to build
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build site
+    needs: stamp
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout stamped commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.stamp.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Install Hugo (official release, checksum verified)
+        run: |
+          set -euo pipefail
+          base="https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}"
+          file="hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$file" "$base/$file"
+          curl -fsSLo "$RUNNER_TEMP/checksums.txt" "$base/hugo_${HUGO_VERSION}_checksums.txt"
+          (cd "$RUNNER_TEMP" && grep " ${file}\$" checksums.txt | sha256sum -c -)
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" hugo
+          "$RUNNER_TEMP/hugo" version
+
+      - name: Build
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/hugo" --gc --minify --baseURL "${BASE_URL}/"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ./public
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  announce:
+    name: Announce on LinkedIn
+    needs: [stamp, deploy]
+    if: needs.stamp.outputs.announce != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout stamped commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.stamp.outputs.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        env:
+          HAS_LINKEDIN: ${{ secrets.LINKEDIN_ACCESS_TOKEN != '' }}
+          HAS_UPLOAD_POST: ${{ secrets.UPLOAD_POST_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          pip install "pyyaml==6.0.3"
+          # LinkedIn 공식 토큰이 없을 때만 예비 경로(upload-post) 패키지를 설치합니다.
+          if [ "$HAS_LINKEDIN" != "true" ] && [ "$HAS_UPLOAD_POST" = "true" ]; then
+            pip install "upload-post==2.26.2"
+          fi
+
+      - name: Post to LinkedIn
+        env:
+          ANNOUNCE_FILES: ${{ needs.stamp.outputs.announce }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          SITE_BASE: https://2rebcat.github.io
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_PERSON_URN: ${{ secrets.LINKEDIN_PERSON_URN }}
+          LINKEDIN_VERSION: ${{ vars.LINKEDIN_VERSION }}
+          UPLOAD_POST_API_KEY: ${{ secrets.UPLOAD_POST_API_KEY }}
+          UPLOAD_POST_USER: ${{ secrets.UPLOAD_POST_USER }}
+          UPLOAD_POST_PLATFORMS: ${{ vars.UPLOAD_POST_PLATFORMS }}
+        run: python .github/scripts/announce_post.py

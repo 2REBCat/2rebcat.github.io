@@ -1,0 +1,52 @@
+{{- $inBlog := eq .Section "blog" -}}
+{{- $inAbout := eq .Section "about" -}}
+<header class="site-header" data-site-header>
+  <div class="header-inner">
+    <a class="brand" href="{{ "/" | relURL }}"{{ if .IsHome }} aria-current="page"{{ end }}>
+      <img class="brand-mark" src="{{ "logo-96.png" | relURL }}" width="28" height="28" alt="">
+      <span>{{ site.Title }}</span>
+    </a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a href="{{ "/blog/" | relURL }}"{{ if $inBlog }} aria-current="{{ if and $inBlog (eq .RelPermalink ("/blog/" | relURL)) }}page{{ else }}true{{ end }}"{{ end }}>글</a>
+      <a href="{{ "/about/" | relURL }}"{{ if $inAbout }} aria-current="page"{{ end }}>소개</a>
+    </nav>
+    <div class="header-tools">
+      <button type="button" class="icon-button" data-search-open aria-controls="search-panel" aria-expanded="false" aria-keyshortcuts="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="sr-only">검색</span>
+      </button>
+      <div class="translate" data-translate-root data-host="{{ site.Params.translateHost }}" data-source="{{ site.Params.sourceLanguage | default "ko" }}">
+        <button type="button" class="icon-button" data-translate-toggle aria-controls="translate-menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span class="sr-only">다른 언어로 읽기 (Translate)</span>
+        </button>
+        <div class="translate-menu" id="translate-menu" data-translate-menu hidden>
+          <p class="translate-note">Read this page in your language <span>(Google Translate)</span></p>
+          <ul>
+            <li><a href="#" data-lang="en" lang="en">English</a></li>
+            <li><a href="#" data-lang="ja" lang="ja">日本語</a></li>
+            <li><a href="#" data-lang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="#" data-lang="zh-TW" lang="zh-TW">繁體中文</a></li>
+            <li><a href="#" data-lang="es" lang="es">Español</a></li>
+            <li><a href="#" data-lang="fr" lang="fr">Français</a></li>
+            <li><a href="#" data-lang="de" lang="de">Deutsch</a></li>
+            <li><a href="#" data-lang="pt" lang="pt">Português</a></li>
+            <li><a href="#" data-lang="vi" lang="vi">Tiếng Việt</a></li>
+            <li><a href="#" data-lang="id" lang="id">Bahasa Indonesia</a></li>
+          </ul>
+          <a class="translate-original" href="#" data-translate-original hidden>원문(한국어)으로 보기</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="search-panel" id="search-panel" data-search-panel data-index="{{ "index.json" | relURL }}" hidden>
+    <div class="search-inner">
+      <label class="sr-only" for="site-search">사이트 검색</label>
+      <input id="site-search" class="search-input" type="search" placeholder="제목이나 본문 내용으로 검색" autocomplete="off" spellcheck="false" enterkeyhint="search"
+        role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-search-input>
+      <p class="search-status" data-search-status aria-live="polite">검색어를 입력하세요. <kbd>Enter</kbd>로 첫 결과를 엽니다.</p>
+      <ul id="search-results" class="search-results" role="listbox" aria-label="검색 결과" data-search-list></ul>
+      <button type="button" class="search-more" data-search-more hidden></button>
+    </div>
+  </div>
+</header>

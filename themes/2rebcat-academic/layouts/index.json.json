@@ -1,20 +1,21 @@
+{{- /* 사이트 검색 인덱스: 본문 전체를 넣습니다(글 수가 적어 용량 부담이 작음). */ -}}
 {{- $pages := slice -}}
 {{- with site.GetPage "/about" -}}
   {{- $pages = $pages | append (dict
-    "title" .Title
-    "summary" ((.Summary | default (.Plain | truncate 50 "")) | plainify | truncate 50 "")
-    "content" (.Plain | truncate 400 "")
-    "section" "About"
+    "title" (.Params.heading | default .Title)
+    "summary" (.Params.lead | default "" | plainify)
+    "content" .Plain
+    "section" "소개"
     "url" .RelPermalink
     "date" ""
   ) -}}
 {{- end -}}
-{{- range site.RegularPages -}}
+{{- range (where site.RegularPages "Section" "blog").ByDate.Reverse -}}
   {{- $pages = $pages | append (dict
     "title" .Title
-    "summary" ((.Params.summary | default .Summary) | plainify | truncate 50 "")
-    "content" (.Plain | truncate 400 "")
-    "section" (cond .CurrentSection .CurrentSection.Title .Section)
+    "summary" (.Params.summary | default .Summary | plainify)
+    "content" .Plain
+    "section" (cond (ne .CurrentSection nil) .CurrentSection.Title "글")
     "url" .RelPermalink
     "date" (.Date.Format "2006.01.02")
   ) -}}

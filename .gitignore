@@ -3,3 +3,5 @@
 /.hugo_build.lock
 /.tools/
 /paper/
+/.verify-build/
+__pycache__/

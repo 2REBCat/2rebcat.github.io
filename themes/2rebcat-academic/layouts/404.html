@@ -1,0 +1,17 @@
+{{ define "main" }}
+<div class="page page-404">
+  <header class="page-head">
+    <h1>페이지를 찾을 수 없습니다</h1>
+    <p class="lead">주소가 바뀌었거나 삭제된 페이지입니다. 검색하거나 아래 글 목록에서 찾아보세요.</p>
+    <p class="intro-links">
+      <button type="button" class="link-strong button-link" data-search-open aria-controls="search-panel" aria-expanded="false">검색하기</button>
+      <a href="{{ "/" | relURL }}">홈</a>
+      <a href="{{ "/blog/" | relURL }}">전체 글</a>
+    </p>
+  </header>
+  <section class="section" aria-labelledby="recent-title">
+    <h2 id="recent-title">최근 글</h2>
+    {{ partial "post-list.html" (dict "pages" (first 5 (where site.RegularPages "Section" "blog").ByDate.Reverse) "level" 3) }}
+  </section>
+</div>
+{{ end }}

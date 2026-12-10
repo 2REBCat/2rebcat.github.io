@@ -1,6 +1,8 @@
 ---
-title: "notify_new_posts 프로젝트"
+title: "블로그 자동화"
+description: "GitHub Actions로 글 발행부터 LinkedIn 공유까지 자동화한 과정입니다."
+# hashtags: 이 주제의 글에 hashtags가 없을 때 LinkedIn 게시물에 붙는 기본 해시태그입니다.
+hashtags: ["GitHubActions", "Automation", "DevOps"]
 ---
 
-새 게시글이 **main** 브랜치에 추가되면 GitHub Actions가 변경된 markdown 파일 중 어떤 글이 이번에 새로 올라온 글인지 먼저 판별하고,  
-그 결과를 바탕으로 **upload-post** API를 통해 SNS에 안내 메시지를 올리는 자동화 기록입니다.
+새 글을 **main** 브랜치에 올리면 GitHub Actions가 새로 추가된 글을 골라내고, 날짜를 기록하고, 사이트를 배포한 뒤 LinkedIn에 소개 글을 올립니다. 그 과정을 만들면서 확인한 것들을 정리합니다.

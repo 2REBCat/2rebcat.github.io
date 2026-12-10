@@ -1,0 +1,42 @@
+{{- /*
+  페이지별 링크 미리보기 이미지(1200x630)를 빌드 때 만듭니다.
+  글: 주제 + 제목, 그 외: 사이트 소개 문구.
+  GitHub Actions의 LinkedIn 게시 단계도 이 이미지를 썸네일로 올립니다.
+*/ -}}
+{{- $base := resources.Get "images/og-base.png" -}}
+{{- $font := resources.Get "fonts/Pretendard-Bold.ttf" -}}
+{{- $label := site.Params.ogLabel | default site.Params.authorRole -}}
+{{- $title := .Params.heading | default site.Params.tagline -}}
+{{- if and .IsPage (eq .Section "blog") -}}
+  {{- $title = .Title -}}
+  {{- with .CurrentSection }}{{ $label = .Title }}{{ end -}}
+{{- else if not .IsHome -}}
+  {{- $title = .Params.heading | default .Title -}}
+  {{- $label = .Params.role | default site.Params.authorRole -}}
+{{- end -}}
+{{- $size := 64 -}}
+{{- $max := 16 -}}
+{{- if gt (strings.RuneCount $title) 32 }}{{ $size = 54 }}{{ $max = 19 }}{{ end -}}
+{{- /* Hugo 텍스트 필터는 오른쪽 여백을 두지 않으므로 낱말 단위로 직접 줄을 나눕니다.
+       마지막 줄에 한 낱말만 남지 않도록 줄 길이를 고르게 맞춥니다. */ -}}
+{{- $total := strings.RuneCount $title -}}
+{{- $n := math.Ceil (div (float $total) $max) -}}
+{{- $max = math.Min $max (add (math.Ceil (div (float $total) $n)) 2) -}}
+{{- $lines := slice -}}
+{{- $line := "" -}}
+{{- range split $title " " -}}
+  {{- $try := cond (eq $line "") . (printf "%s %s" $line .) -}}
+  {{- if and (ne $line "") (gt (strings.RuneCount $try) $max) -}}
+    {{- $lines = $lines | append $line -}}
+    {{- $line = . -}}
+  {{- else -}}
+    {{- $line = $try -}}
+  {{- end -}}
+{{- end -}}
+{{- $lines = $lines | append $line -}}
+{{- $title = delimit $lines "\n" -}}
+{{- $img := $base | images.Filter
+  (images.Text $label (dict "font" $font "color" "#a3201d" "size" 30 "x" 80 "y" 196))
+  (images.Text $title (dict "font" $font "color" "#1d1f23" "size" $size "linespacing" 14 "x" 80 "y" 248))
+-}}
+{{- return $img -}}

@@ -1,0 +1,16 @@
+{{- /* 글 목록. 인자: pages, level(제목 수준, 기본 2), showTopic(기본 true) */ -}}
+{{- $level := .level | default 2 -}}
+{{- $showTopic := true -}}
+{{- if isset . "showTopic" }}{{ $showTopic = .showTopic }}{{ end -}}
+<ol class="post-list" role="list">
+  {{- range .pages }}
+  <li class="post-item">
+    {{ printf "<h%d class=\"post-item-title\">" $level | safeHTML }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ printf "</h%d>" $level | safeHTML }}
+    {{ with .Params.summary }}<p class="post-item-summary">{{ . }}</p>{{ end }}
+    <p class="post-item-meta">
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+      {{- if $showTopic }}{{ with .CurrentSection }}<span aria-hidden="true">·</span><span>{{ .Title }}</span>{{ end }}{{ end }}
+    </p>
+  </li>
+  {{- end }}
+</ol>

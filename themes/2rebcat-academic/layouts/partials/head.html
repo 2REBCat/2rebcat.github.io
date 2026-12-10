@@ -1,0 +1,78 @@
+{{- $isPost := and .IsPage (eq .Section "blog") -}}
+{{- $desc := "" -}}
+{{- if .IsHome -}}
+  {{- $desc = site.Params.description -}}
+{{- else -}}
+  {{- $desc = .Params.summary | default .Params.description | default site.Params.description -}}
+{{- end -}}
+{{- $desc = $desc | plainify | htmlUnescape | strings.TrimSpace -}}
+{{- $title := .Title -}}
+{{- if .IsHome }}{{ $title = printf "%s · %s" site.Title site.Params.tagline }}{{ else }}{{ $title = printf "%s · %s" .Title site.Title }}{{ end -}}
+{{- $ogTitle := cond .IsHome (printf "%s · %s" site.Title site.Params.tagline) .Title -}}
+{{- $img := partial "og-image.html" . -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<meta name="author" content="{{ site.Params.author }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{{ "favicon.ico" | relURL }}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ "favicon-32.png" | relURL }}">
+<link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
+{{ with site.Home.OutputFormats.Get "rss" -}}
+<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Title }} RSS">
+{{ end -}}
+
+{{/* Open Graph · Twitter: LinkedIn·X·메신저 링크 미리보기 */}}
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:type" content="{{ if $isPost }}article{{ else }}website{{ end }}">
+<meta property="og:title" content="{{ $ogTitle }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:image" content="{{ $img.Permalink }}">
+<meta property="og:image:width" content="{{ $img.Width }}">
+<meta property="og:image:height" content="{{ $img.Height }}">
+<meta property="og:image:alt" content="{{ $ogTitle }}">
+{{ if $isPost -}}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
+<meta property="article:author" content="{{ site.Params.author }}">
+{{ with .CurrentSection }}<meta property="article:section" content="{{ .Title }}">{{ end }}
+{{ end -}}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $ogTitle }}">
+<meta name="twitter:description" content="{{ $desc }}">
+<meta name="twitter:image" content="{{ $img.Permalink }}">
+
+{{ partial "jsonld.html" (dict "page" . "desc" $desc "image" $img) }}
+
+{{/* 번역 프록시 '항상 번역' 설정: 화면이 그려지기 전에 바로 이동합니다. */}}
+<script>
+(function () {
+  try {
+    var host = location.hostname;
+    if (/\.translate\.goog$/.test(host)) return;
+    var params = new URLSearchParams(location.search);
+    if (params.get('lang') === '{{ site.Params.sourceLanguage | default "ko" }}') { localStorage.removeItem('rebcat:translate'); return; }
+    // 번역 페이지에서 돌아왔다면(번역이 막힌 지역의 "원래 페이지로" 링크 포함) 자동 이동을 멈춥니다.
+    if (/(\.translate\.goog|translate\.google\.[a-z.]+)$/.test((document.referrer.match(/^https?:\/\/([^\/]+)/) || [])[1] || '')) {
+      localStorage.removeItem('rebcat:translate');
+      localStorage.setItem('rebcat:translate-dismissed', '1');
+      return;
+    }
+    var lang = localStorage.getItem('rebcat:translate');
+    if (!lang || host !== '{{ site.Params.translateHost }}') return;
+    var proxy = '{{ site.Params.translateHost }}'.replace(/-/g, '--').replace(/\./g, '-') + '.translate.goog';
+    location.replace('https://' + proxy + location.pathname + '?_x_tr_sl={{ site.Params.sourceLanguage | default "ko" }}&_x_tr_tl=' + encodeURIComponent(lang) + '&_x_tr_hl=' + encodeURIComponent(lang) + '&_x_tr_pto=wapp' + location.hash);
+  } catch (e) {}
+})();
+</script>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+{{ $css := slice (resources.Get "css/main.css") (resources.Get "css/chroma.css") | resources.Concat "css/site.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

@@ -1,0 +1,22 @@
+{{- /* 주제 목록: 최근 글이 올라온 주제부터. 인자: level(제목 수준) */ -}}
+{{- $level := .level | default 3 -}}
+{{- $topics := slice -}}
+{{- $seen := slice -}}
+{{- range (where site.RegularPages "Section" "blog").ByDate.Reverse -}}
+  {{- with .CurrentSection -}}
+    {{- if and (ne .RelPermalink ("/blog/" | relURL)) (not (in $seen .RelPermalink)) -}}
+      {{- $topics = $topics | append . -}}
+      {{- $seen = $seen | append .RelPermalink -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<ul class="topic-list" role="list">
+  {{- range $topics }}
+  {{- $latest := index .RegularPagesRecursive.ByDate.Reverse 0 }}
+  <li class="topic-item">
+    {{ printf "<h%d class=\"topic-item-title\">" $level | safeHTML }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ printf "</h%d>" $level | safeHTML }}
+    {{ with .Params.description }}<p class="topic-item-desc">{{ . }}</p>{{ end }}
+    <p class="topic-item-meta">글 {{ len .RegularPagesRecursive }}편 <span aria-hidden="true">·</span> 최근 <time datetime="{{ $latest.Date.Format "2006-01-02" }}">{{ $latest.Date.Format "2006.01.02" }}</time></p>
+  </li>
+  {{- end }}
+</ul>

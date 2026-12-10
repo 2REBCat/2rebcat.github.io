@@ -1,13 +1,50 @@
 baseURL = "https://2rebcat.github.io/"
-languageCode = "ko-kr"
-title = "2RebCat | Knowledge Archive"
+languageCode = "ko-KR"
+defaultContentLanguage = "ko"
+title = "2REBCat"
 theme = "2rebcat-academic"
-disableKinds = ["taxonomy", "term", "RSS", "sitemap", "robotsTXT"]
+disableKinds = ["taxonomy", "term"]
+enableRobotsTXT = true
+enableGitInfo = true
+# 한글 글의 읽기 시간과 요약 길이를 글자 수 기준으로 계산합니다.
+hasCJKLanguage = true
+summaryLength = 80
 
 [outputs]
-  home = ["HTML", "JSON"]
+  home = ["HTML", "RSS", "JSON"]
+  section = ["HTML", "RSS"]
+
+# front matter에 날짜가 없으면 git 커밋 날짜를 씁니다.
+# (발행 직후 날짜가 0001.01.01로 보이던 문제 방지)
+[frontmatter]
+  date = ["date", "publishDate", ":git", "lastmod"]
+  lastmod = ["lastmod", ":git", "date"]
+
+[markup]
+  [markup.highlight]
+    noClasses = false
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    ordered = false
+
+[services.rss]
+  limit = 30
+
+[sitemap]
+  changeFreq = "weekly"
 
 [params]
-  description = "2RebCat knowledge archive. A blog-first site for study notes, security and operations memos, and portfolio build logs."
-  author = "2RebCat"
-  footer = "© 2026 2RebCat. Blog-first knowledge archive built with Hugo."
+  description = "2021년부터 모의해킹을 해 온 보안 연구원 2REBCat의 블로그입니다. 보안 진단, AI·데이터 분석, 기술 예측을 공부하고 만든 것을 정리합니다."
+  author = "2REBCat"
+  tagline = "모의해킹 연구원의 블로그"
+  ogLabel = "보안 진단 · AI · 데이터 분석"
+  authorRole = "모의해킹 연구원 · SK쉴더스 EQST Lab"
+  authorBio = "2021년부터 SK쉴더스 EQST Lab에서 모의해킹을 하고 있습니다. 성균관대학교 정보통신대학원 빅데이터학과에서 AI와 데이터 분석을 공부합니다."
+  email = "2rebcat@gmail.com"
+  linkedin = "https://www.linkedin.com/in/sungpil-han-9431a4406/"
+  github = "https://github.com/2REBCat"
+  # 번역 프록시(Google 번역 웹 번역)에서 쓰는 원문 호스트입니다.
+  translateHost = "2rebcat.github.io"
+  sourceLanguage = "ko"
+  since = 2026

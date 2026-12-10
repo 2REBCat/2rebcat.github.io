@@ -2,8 +2,11 @@
 title: "GitHub Actions로 새 글 알림 자동화하기"
 date: 2026-05-06T08:59:16+09:00
 lastmod: 2026-05-06T08:59:16+09:00
-summary: "새 블로그 글이 추가되면 GitHub Actions가 이를 감지하고 upload-post API로 SNS 공지를 보내도록 구성한 흐름을 정리합니다."
+summary: "새 글이 올라오면 GitHub Actions가 이를 알아채고 SNS에 소개 글을 올리도록 만든 과정입니다. 워크플로 구성, Secrets와 Vars 설정, Python 스크립트를 차례로 정리했습니다."
+hashtags: ["GitHubActions", "Automation", "DevOps", "Python", "Hugo"]
 ---
+
+> **업데이트 (2026-12-10)** 날짜 기록, 배포, SNS 알림을 하나의 워크플로(`.github/workflows/publish.yml`)로 합쳤습니다. 날짜가 기록된 뒤에 배포하고, 배포가 끝난 뒤에 LinkedIn 공식 API로 게시하도록 순서를 고정해 새 글이 `0001.01.01` 날짜로 잠깐 보이던 문제와 배포 전 링크가 공유되던 문제를 없앴습니다. 아래 내용은 처음 구성했을 때의 기록입니다.
 
 블로그 운영에서는 글을 발행한 뒤 링크를 따로 정리해서 SNS에 올리는 작업이 자주 남습니다. 이번에는 그 반복 작업을 줄이기 위해 GitHub Actions로 새 글 추가를 감지하고, `upload-post` API를 호출하는 흐름을 붙였습니다.
 

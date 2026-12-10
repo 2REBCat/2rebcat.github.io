@@ -1,0 +1,13 @@
+{{- /* 대표 작업 목록. 원본은 content/about/_index.md 의 works. 인자: level */ -}}
+{{- $level := .level | default 3 -}}
+{{- with site.GetPage "/about" }}{{ with .Params.works }}
+<ul class="work-list" role="list">
+  {{- range . }}
+  <li class="work-item">
+    {{ printf "<h%d class=\"work-title\">" $level | safeHTML }}{{ if .link }}<a href="{{ .link | relURL }}">{{ .title }}</a>{{ else }}{{ .title }}{{ end }}{{ printf "</h%d>" $level | safeHTML }}
+    <p class="work-meta">{{ .org }}{{ with .period }} <span aria-hidden="true">·</span> {{ . }}{{ end }}</p>
+    <p class="work-desc">{{ .description }}</p>
+  </li>
+  {{- end }}
+</ul>
+{{- end }}{{ end }}
