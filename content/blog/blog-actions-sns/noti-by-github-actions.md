@@ -1,7 +1,7 @@
 ---
 title: "GitHub Actions로 새 글 알림 자동화하기"
 date: 2026-05-06T08:59:16+09:00
-lastmod: 2026-05-06T08:59:16+09:00
+lastmod: 2026-12-10T13:02:24+09:00
 summary: "새 글이 올라오면 GitHub Actions가 이를 알아채고 SNS에 소개 글을 올리도록 만든 과정입니다. 워크플로 구성, Secrets와 Vars 설정, Python 스크립트를 차례로 정리했습니다."
 hashtags: ["GitHubActions", "Automation", "DevOps", "Python", "Hugo"]
 ---

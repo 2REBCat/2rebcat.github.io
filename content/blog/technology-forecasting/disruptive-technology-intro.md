@@ -2,7 +2,7 @@
 title: "파괴적 혁신 기술의 개념"
 summary: "파괴적 혁신 기술이 무엇인지 크리스텐슨의 고전적 정의와 최근의 확장된 정의로 살펴봅니다. 이런 기술의 핵심 특성과 이를 미리 알아보는 방법까지 정리했습니다."
 date: 2026-06-09T20:16:38+09:00
-lastmod: 2026-06-09T20:16:38+09:00
+lastmod: 2026-12-10T13:02:24+09:00
 hashtags: ["DisruptiveInnovation", "TechnologyForecasting", "Innovation", "TechTrends"]
 ---
 

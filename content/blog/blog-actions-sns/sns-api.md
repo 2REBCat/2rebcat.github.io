@@ -2,7 +2,7 @@
 title: "upload-post 무료 버전과 Python 구현 메모"
 summary: "upload-post 무료 플랜(월 10회)으로 새 글 알림을 보내 본 기록입니다. 무료 범위에서 확인한 것과 Python SDK로 upload-text API를 붙이는 방법을 정리했습니다."
 date: 2026-04-29T09:42:01+09:00
-lastmod: 2026-04-29T09:55:43+09:00
+lastmod: 2026-12-10T13:02:24+09:00
 hashtags: ["Python", "API", "Automation", "SocialMedia"]
 ---
 
